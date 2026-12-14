@@ -1,6 +1,7 @@
 name: Publish n8n-nodes-vietcodex to npm with Provenance
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*'
