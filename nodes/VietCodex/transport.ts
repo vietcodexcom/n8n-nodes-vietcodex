@@ -1,3 +1,4 @@
+import { sleep } from 'n8n-workflow';
 import type { IDataObject, IHttpRequestOptions } from 'n8n-workflow';
 
 export type VietCodexResource = 'video' | 'audio' | 'pdf' | 'image';
@@ -43,9 +44,6 @@ export interface ExecuteJobOptions {
 const DEFAULT_BASE_URL = 'https://api.vietcodex.com';
 const DEFAULT_POLL_INTERVAL_MS = 2000;
 const DEFAULT_MAX_POLL_ATTEMPTS = 90;
-
-const defaultSleep = (ms: number): Promise<void> =>
-	new Promise((resolve) => setTimeout(resolve, ms));
 
 export function normalizeBaseUrl(baseUrl?: string): string {
 	const trimmed = (baseUrl ?? '').trim();
@@ -153,7 +151,7 @@ export async function executeVietCodexJob(
 	const baseUrl = normalizeBaseUrl(options.baseUrl);
 	const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
 	const maxPollAttempts = options.maxPollAttempts ?? DEFAULT_MAX_POLL_ATTEMPTS;
-	const sleepFn = options.sleepFn ?? defaultSleep;
+	const sleepFn = options.sleepFn ?? sleep;
 
 	let current = (await httpRequest({
 		method: 'POST',

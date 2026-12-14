@@ -2,6 +2,7 @@ import type {
 	IAuthenticateGeneric,
 	ICredentialTestRequest,
 	ICredentialType,
+	Icon,
 	INodeProperties,
 } from 'n8n-workflow';
 
@@ -9,6 +10,11 @@ export class VietCodexApi implements ICredentialType {
 	name = 'vietCodexApi';
 
 	displayName = 'VietCodex API';
+
+	icon: Icon = {
+		light: 'file:vietcodex.svg',
+		dark: 'file:vietcodex.svg',
+	};
 
 	documentationUrl = 'https://api.vietcodex.com/docs';
 

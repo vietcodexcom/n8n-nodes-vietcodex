@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-vietcodex",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Official n8n Verified Community Node for VietCodex Unified API (Video Hardsub OCR, Audio Transcribe & Stems, PDF Tables & Compress, Image QR Art & Pixelate)",
   "keywords": [
     "n8n-community-node-package",
@@ -27,7 +27,7 @@
   },
   "main": "dist/nodes/VietCodex/VietCodex.node.js",
   "scripts": {
-    "build": "tsc && node -e \"const fs=require('fs');fs.mkdirSync('dist/nodes/VietCodex',{recursive:true});fs.copyFileSync('nodes/VietCodex/vietcodex.svg','dist/nodes/VietCodex/vietcodex.svg')\"",
+    "build": "tsc && node -e \"const fs=require('fs');fs.mkdirSync('dist/nodes/VietCodex',{recursive:true});fs.mkdirSync('dist/credentials',{recursive:true});fs.copyFileSync('nodes/VietCodex/vietcodex.svg','dist/nodes/VietCodex/vietcodex.svg');fs.copyFileSync('credentials/vietcodex.svg','dist/credentials/vietcodex.svg')\"",
     "test": "node --test --import tsx test/node.test.ts",
     "check-deps": "node scripts/check-deps.mjs"
   },

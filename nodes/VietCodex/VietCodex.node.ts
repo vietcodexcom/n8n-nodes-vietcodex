@@ -5,7 +5,7 @@ import type {
 	INodeType,
 	INodeTypeDescription,
 } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import {
 	buildToolRequest,
@@ -27,7 +27,7 @@ export class VietCodex implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'VietCodex',
 		name: 'vietCodex',
-		icon: 'file:vietcodex.svg',
+		icon: { light: 'file:vietcodex.svg', dark: 'file:vietcodex.svg' },
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
@@ -37,8 +37,8 @@ export class VietCodex implements INodeType {
 			name: 'VietCodex',
 		},
 		usableAsTool: true,
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'vietCodexApi',
@@ -444,9 +444,6 @@ export class VietCodex implements INodeType {
 						pairedItem: { item: itemIndex },
 					});
 					continue;
-				}
-				if (error instanceof NodeOperationError) {
-					throw error;
 				}
 				throw new NodeOperationError(this.getNode(), error as Error, { itemIndex });
 			}
