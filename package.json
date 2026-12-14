@@ -1,0 +1,58 @@
+{
+  "name": "n8n-nodes-vietcodex",
+  "version": "0.1.0",
+  "description": "Official n8n Verified Community Node for VietCodex Unified API (Video Hardsub OCR, Audio Transcribe & Stems, PDF Tables & Compress, Image QR Art & Pixelate)",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "vietcodex",
+    "ocr",
+    "subtitles",
+    "srt",
+    "whisper",
+    "demucs",
+    "pdf",
+    "qr-art"
+  ],
+  "license": "MIT",
+  "homepage": "https://api.vietcodex.com",
+  "author": {
+    "name": "VietCodex",
+    "email": "support@vietcodex.com",
+    "url": "https://api.vietcodex.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vietcodexcom/n8n-nodes-vietcodex.git"
+  },
+  "main": "dist/nodes/VietCodex/VietCodex.node.js",
+  "scripts": {
+    "build": "tsc && node -e \"const fs=require('fs');fs.mkdirSync('dist/nodes/VietCodex',{recursive:true});fs.copyFileSync('nodes/VietCodex/vietcodex.svg','dist/nodes/VietCodex/vietcodex.svg')\"",
+    "test": "node --test --import tsx test/node.test.ts",
+    "check-deps": "node scripts/check-deps.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/VietCodexApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/VietCodex/VietCodex.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "n8n-workflow": "^3.5.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}

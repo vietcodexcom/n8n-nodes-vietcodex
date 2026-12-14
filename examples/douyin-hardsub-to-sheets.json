@@ -1,0 +1,139 @@
+{
+  "name": "Douyin Hardsub Video to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "video-url-assign",
+              "name": "video_url",
+              "value": "https://cdn.example.com/douyin-clip.mp4",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-video-url-2",
+      "name": "Set Video URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "extractHardsubSrt",
+        "videoUrl": "={{ $json.video_url }}",
+        "language": "zh"
+      },
+      "id": "vietcodex-hardsub-3",
+      "name": "VietCodex Extract Hardsub SRT",
+      "type": "n8n-nodes-vietcodex.vietCodex",
+      "typeVersion": 1,
+      "position": [
+        700,
+        300
+      ],
+      "credentials": {
+        "vietCodexApi": {
+          "id": "vietcodex-api-cred",
+          "name": "VietCodex API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "job_id": "={{ $json.job_id }}",
+            "language": "={{ $json.result.language }}",
+            "num_segments": "={{ $json.result.num_segments }}",
+            "srt": "={{ $json.result.srt }}",
+            "credits_charged": "={{ $json.charged_credits }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "google-sheets-4",
+      "name": "Append SRT to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set Video URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Video URL": {
+      "main": [
+        [
+          {
+            "node": "VietCodex Extract Hardsub SRT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VietCodex Extract Hardsub SRT": {
+      "main": [
+        [
+          {
+            "node": "Append SRT to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
