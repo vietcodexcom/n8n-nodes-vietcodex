@@ -2,12 +2,38 @@
   "name": "Podcast Audio Transcription (.srt) & Demucs Vocal Separation (Vietcodex)",
   "nodes": [
     {
+      "parameters": {
+        "content": "## Podcast Transcription + AI Vocal Separation\n\nProcess any podcast episode or video audio URL in parallel using **Vietcodex GPU Workers** (Whisper / FunASR + Demucs):\n- Branch A generates timestamped **`.srt` subtitles** + full transcript.\n- Branch B separates clean **vocals** and **instrumental** tracks.\n- **Merge** joins both outputs into one ready-to-publish JSON bundle.\n\n### Setup\n1. Create a free developer key (**200 free credits**) at [api.vietcodex.com/console](https://api.vietcodex.com/console).\n2. Configure your **VietCodex API** credential in both Vietcodex nodes.\n3. Replace the sample `audio_url` in **Set Audio URL** with your MP3/WAV/M4A link.",
+        "height": 340,
+        "width": 380,
+        "color": 4
+      },
+      "id": "note-audio-setup-1",
+      "name": "Sticky Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -80]
+    },
+    {
+      "parameters": {
+        "content": "### Parallel GPU Fan-Out\nBoth Vietcodex nodes run concurrently on the same audio URL, then **Merge Transcript & Stems** waits for both jobs to complete before building the final publishing payload.",
+        "height": 160,
+        "width": 440,
+        "color": 5
+      },
+      "id": "note-audio-parallel-2",
+      "name": "Sticky Note - Parallel Branches",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [620, 20]
+    },
+    {
       "parameters": {},
       "id": "manual-audio-1",
       "name": "When clicking Execute workflow",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [220, 320]
+      "position": [220, 340]
     },
     {
       "parameters": {
@@ -18,6 +44,12 @@
               "name": "audio_url",
               "value": "https://cdn.example.com/podcast-episode.mp3",
               "type": "string"
+            },
+            {
+              "id": "episode-title-field",
+              "name": "episode_title",
+              "value": "Episode 01 - Sample Podcast",
+              "type": "string"
             }
           ]
         },
@@ -27,7 +59,7 @@
       "name": "Set Audio URL",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [440, 320]
+      "position": [440, 340]
     },
     {
       "parameters": {
@@ -60,13 +92,69 @@
       "name": "Vietcodex Separate Vocals & Instrumental",
       "type": "n8n-nodes-vietcodex.vietCodex",
       "typeVersion": 1,
-      "position": [700, 420],
+      "position": [700, 440],
       "credentials": {
         "vietCodexApi": {
           "id": "vietcodex-api-cred",
           "name": "VietCodex API"
         }
       }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "merge-results-5",
+      "name": "Merge Transcript & Stems",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [980, 340]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-episode",
+              "name": "episode_title",
+              "value": "={{ $('Set Audio URL').item.json.episode_title }}",
+              "type": "string"
+            },
+            {
+              "id": "out-srt",
+              "name": "srt_subtitles",
+              "value": "={{ $('Vietcodex Transcribe Audio').item.json.result.srt }}",
+              "type": "string"
+            },
+            {
+              "id": "out-vocals",
+              "name": "vocals_url",
+              "value": "={{ $('Vietcodex Separate Vocals & Instrumental').item.json.result.vocals_url }}",
+              "type": "string"
+            },
+            {
+              "id": "out-inst",
+              "name": "instrumental_url",
+              "value": "={{ $('Vietcodex Separate Vocals & Instrumental').item.json.result.instrumental_url }}",
+              "type": "string"
+            },
+            {
+              "id": "out-credits",
+              "name": "total_credits_charged",
+              "value": "={{ ($('Vietcodex Transcribe Audio').item.json.charged_credits || 0) + ($('Vietcodex Separate Vocals & Instrumental').item.json.charged_credits || 0) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-bundle-6",
+      "name": "Build Publish Bundle",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1220, 340]
     }
   ],
   "connections": {
@@ -80,6 +168,15 @@
           { "node": "Vietcodex Separate Vocals & Instrumental", "type": "main", "index": 0 }
         ]
       ]
+    },
+    "Vietcodex Transcribe Audio": {
+      "main": [[{ "node": "Merge Transcript & Stems", "type": "main", "index": 0 }]]
+    },
+    "Vietcodex Separate Vocals & Instrumental": {
+      "main": [[{ "node": "Merge Transcript & Stems", "type": "main", "index": 1 }]]
+    },
+    "Merge Transcript & Stems": {
+      "main": [[{ "node": "Build Publish Bundle", "type": "main", "index": 0 }]]
     }
   },
   "pinData": {},

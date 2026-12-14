@@ -3,16 +3,71 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## Scanned PDF & Invoice OCR to Excel/Google Sheets\n\nAutomatically extract structured tables from Vietnamese or English scanned PDFs, invoices, and bank statements using **Vietcodex GPU OCR**, then log the Markdown tables and downloadable `.xlsx` link to Google Sheets.\n\n### Prerequisites\n1. Install the **`n8n-nodes-vietcodex`** community node.\n2. Get **200 free starter credits** and a `vc_live_...` API key at [api.vietcodex.com/console](https://api.vietcodex.com/console).\n3. Add your **VietCodex API** credential and **Google Sheets** OAuth2 credential.\n4. Replace `REPLACE_WITH_GOOGLE_SHEET_ID` with your target spreadsheet ID.",
+        "height": 340,
+        "width": 360,
+        "color": 4
+      },
+      "id": "note-overview-1",
+      "name": "Sticky Note - Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -80]
+    },
+    {
+      "parameters": {
+        "content": "### How the pipeline works\n1. **Webhook** receives `POST` JSON `{ \"pdf_url\": \"https://.../invoice.pdf\" }`.\n2. **IF Guard** validates that `pdf_url` starts with `https://` before spending credits.\n3. **Vietcodex OCR** extracts multi-page tables and returns `tables_markdown` + signed `xlsx_url`.\n4. **Google Sheets** appends a structured row and **Respond to Webhook** returns the extracted payload.",
+        "height": 220,
+        "width": 520,
+        "color": 5
+      },
+      "id": "note-flow-2",
+      "name": "Sticky Note - Pipeline",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [560, -40]
+    },
+    {
+      "parameters": {
         "httpMethod": "POST",
         "path": "vietcodex-pdf-ocr",
-        "responseMode": "lastNode",
+        "responseMode": "responseNode",
         "options": {}
       },
       "id": "webhook-pdf-1",
       "name": "Webhook (Receive PDF URL)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300]
+      "position": [220, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-url-https",
+              "leftValue": "={{ $json.body.pdf_url || $json.pdf_url || '' }}",
+              "rightValue": "https://",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-valid-url-2",
+      "name": "Validate HTTPS PDF URL",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 320]
     },
     {
       "parameters": {
@@ -21,17 +76,61 @@
         "pdfUrl": "={{ $json.body.pdf_url || $json.pdf_url }}",
         "borderless": false
       },
-      "id": "vietcodex-pdf-2",
+      "id": "vietcodex-pdf-3",
       "name": "Vietcodex Extract PDF Tables",
       "type": "n8n-nodes-vietcodex.vietCodex",
       "typeVersion": 1,
-      "position": [520, 300],
+      "position": [720, 240],
       "credentials": {
         "vietCodexApi": {
           "id": "vietcodex-api-cred",
           "name": "VietCodex API"
         }
       }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-job-id",
+              "name": "job_id",
+              "value": "={{ $json.job_id }}",
+              "type": "string"
+            },
+            {
+              "id": "f-pages",
+              "name": "pages",
+              "value": "={{ $json.result.pages }}",
+              "type": "number"
+            },
+            {
+              "id": "f-markdown",
+              "name": "tables_markdown",
+              "value": "={{ $json.result.tables_markdown }}",
+              "type": "string"
+            },
+            {
+              "id": "f-xlsx",
+              "name": "xlsx_url",
+              "value": "={{ $json.result.xlsx_url }}",
+              "type": "string"
+            },
+            {
+              "id": "f-credits",
+              "name": "credits_charged",
+              "value": "={{ $json.charged_credits }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-format-4",
+      "name": "Format OCR Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [960, 240]
     },
     {
       "parameters": {
@@ -47,30 +146,64 @@
           "value": "ExtractedTables"
         },
         "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "job_id": "={{ $json.job_id }}",
-            "pages": "={{ $json.result.pages }}",
-            "tables_markdown": "={{ $json.result.tables_markdown }}",
-            "xlsx_url": "={{ $json.result.xlsx_url }}",
-            "credits_charged": "={{ $json.charged_credits }}"
-          }
+          "mappingMode": "autoMapInputData",
+          "value": {}
         },
         "options": {}
       },
-      "id": "sheets-pdf-3",
+      "id": "sheets-pdf-5",
       "name": "Save Tables & Excel Link to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [800, 300]
+      "position": [1200, 240]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, job_id: $json.job_id, pages: $json.pages, xlsx_url: $json.xlsx_url, credits_charged: $json.credits_charged } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-ok-6",
+      "name": "Respond Success JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1440, 240]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'Missing or invalid https:// pdf_url field' } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "respond-err-7",
+      "name": "Respond 400 Invalid URL",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 440]
     }
   ],
   "connections": {
     "Webhook (Receive PDF URL)": {
-      "main": [[{ "node": "Vietcodex Extract PDF Tables", "type": "main", "index": 0 }]]
+      "main": [[{ "node": "Validate HTTPS PDF URL", "type": "main", "index": 0 }]]
+    },
+    "Validate HTTPS PDF URL": {
+      "main": [
+        [{ "node": "Vietcodex Extract PDF Tables", "type": "main", "index": 0 }],
+        [{ "node": "Respond 400 Invalid URL", "type": "main", "index": 0 }]
+      ]
     },
     "Vietcodex Extract PDF Tables": {
+      "main": [[{ "node": "Format OCR Result", "type": "main", "index": 0 }]]
+    },
+    "Format OCR Result": {
       "main": [[{ "node": "Save Tables & Excel Link to Google Sheets", "type": "main", "index": 0 }]]
+    },
+    "Save Tables & Excel Link to Google Sheets": {
+      "main": [[{ "node": "Respond Success JSON", "type": "main", "index": 0 }]]
     }
   },
   "pinData": {},
