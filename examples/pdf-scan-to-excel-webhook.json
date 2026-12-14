@@ -1,0 +1,81 @@
+{
+  "name": "Scanned PDF Invoice & Table OCR to Google Sheets (Vietcodex)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vietcodex-pdf-ocr",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-pdf-1",
+      "name": "Webhook (Receive PDF URL)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "resource": "pdf",
+        "operation": "extractTables",
+        "pdfUrl": "={{ $json.body.pdf_url || $json.pdf_url }}",
+        "borderless": false
+      },
+      "id": "vietcodex-pdf-2",
+      "name": "Vietcodex Extract PDF Tables",
+      "type": "n8n-nodes-vietcodex.vietCodex",
+      "typeVersion": 1,
+      "position": [520, 300],
+      "credentials": {
+        "vietCodexApi": {
+          "id": "vietcodex-api-cred",
+          "name": "VietCodex API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ExtractedTables"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "job_id": "={{ $json.job_id }}",
+            "pages": "={{ $json.result.pages }}",
+            "tables_markdown": "={{ $json.result.tables_markdown }}",
+            "xlsx_url": "={{ $json.result.xlsx_url }}",
+            "credits_charged": "={{ $json.charged_credits }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-pdf-3",
+      "name": "Save Tables & Excel Link to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [800, 300]
+    }
+  ],
+  "connections": {
+    "Webhook (Receive PDF URL)": {
+      "main": [[{ "node": "Vietcodex Extract PDF Tables", "type": "main", "index": 0 }]]
+    },
+    "Vietcodex Extract PDF Tables": {
+      "main": [[{ "node": "Save Tables & Excel Link to Google Sheets", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "versionId": "00000000-0000-4000-8000-000000000002",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}

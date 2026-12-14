@@ -1,0 +1,90 @@
+{
+  "name": "Podcast Audio Transcription (.srt) & Demucs Vocal Separation (Vietcodex)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-audio-1",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "audio-url-field",
+              "name": "audio_url",
+              "value": "https://cdn.example.com/podcast-episode.mp3",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-audio-2",
+      "name": "Set Audio URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 320]
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "audioUrl": "={{ $json.audio_url }}",
+        "language": "auto",
+        "outputFormat": "srt"
+      },
+      "id": "vietcodex-asr-3",
+      "name": "Vietcodex Transcribe Audio",
+      "type": "n8n-nodes-vietcodex.vietCodex",
+      "typeVersion": 1,
+      "position": [700, 220],
+      "credentials": {
+        "vietCodexApi": {
+          "id": "vietcodex-api-cred",
+          "name": "VietCodex API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "separateStems",
+        "audioUrl": "={{ $json.audio_url }}",
+        "stems": "2stems"
+      },
+      "id": "vietcodex-stems-4",
+      "name": "Vietcodex Separate Vocals & Instrumental",
+      "type": "n8n-nodes-vietcodex.vietCodex",
+      "typeVersion": 1,
+      "position": [700, 420],
+      "credentials": {
+        "vietCodexApi": {
+          "id": "vietcodex-api-cred",
+          "name": "VietCodex API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [[{ "node": "Set Audio URL", "type": "main", "index": 0 }]]
+    },
+    "Set Audio URL": {
+      "main": [
+        [
+          { "node": "Vietcodex Transcribe Audio", "type": "main", "index": 0 },
+          { "node": "Vietcodex Separate Vocals & Instrumental", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "versionId": "00000000-0000-4000-8000-000000000003",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}
