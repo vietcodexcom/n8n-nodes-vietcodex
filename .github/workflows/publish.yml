@@ -20,8 +20,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -36,7 +35,5 @@ jobs:
       - name: Build package
         run: npm run build
 
-      - name: Publish to npm with OIDC Provenance
+      - name: Publish to npm via OIDC Trusted Publishing
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

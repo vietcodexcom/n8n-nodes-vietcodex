@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-vietcodex",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Official n8n Verified Community Node for VietCodex Unified API (Video Hardsub OCR, Audio Transcribe & Stems, PDF Tables & Compress, Image QR Art & Pixelate)",
   "keywords": [
     "n8n-community-node-package",
