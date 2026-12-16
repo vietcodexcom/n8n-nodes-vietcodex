@@ -66,8 +66,10 @@
         "resource": "audio",
         "operation": "transcribe",
         "audioUrl": "={{ $json.audio_url }}",
-        "language": "auto",
-        "outputFormat": "srt"
+        "additionalOptions": {
+          "language": "auto",
+          "outputFormat": "srt"
+        }
       },
       "id": "vietcodex-asr-3",
       "name": "Vietcodex Transcribe Audio",
@@ -86,7 +88,9 @@
         "resource": "audio",
         "operation": "separateStems",
         "audioUrl": "={{ $json.audio_url }}",
-        "stems": "2stems"
+        "additionalOptions": {
+          "stems": "2stems"
+        }
       },
       "id": "vietcodex-stems-4",
       "name": "Vietcodex Separate Vocals & Instrumental",

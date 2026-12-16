@@ -74,7 +74,9 @@
         "resource": "pdf",
         "operation": "extractTables",
         "pdfUrl": "={{ $json.body.pdf_url || $json.pdf_url }}",
-        "borderless": false
+        "additionalOptions": {
+          "borderless": false
+        }
       },
       "id": "vietcodex-pdf-3",
       "name": "Vietcodex Extract PDF Tables",

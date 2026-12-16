@@ -13,14 +13,23 @@ import {
 	type HttpRequestFn,
 } from './transport';
 
-const OPERATION_PARAM_KEYS: Record<string, string[]> = {
-	'video:extractHardsubSrt': ['videoUrl', 'language'],
-	'audio:transcribe': ['audioUrl', 'language', 'outputFormat'],
-	'audio:separateStems': ['audioUrl', 'stems'],
-	'pdf:extractTables': ['pdfUrl', 'borderless'],
-	'pdf:compress': ['pdfUrl', 'level'],
+const REQUIRED_PARAM_KEYS: Record<string, string[]> = {
+	'video:extractHardsubSrt': ['videoUrl'],
+	'audio:transcribe': ['audioUrl'],
+	'audio:separateStems': ['audioUrl'],
+	'pdf:extractTables': ['pdfUrl'],
+	'pdf:compress': ['pdfUrl'],
 	'image:generateQrArt': ['urlContent', 'prompt'],
-	'image:pixelate': ['imageUrl', 'pixelSize', 'paletteSize'],
+	'image:pixelate': ['imageUrl'],
+};
+
+const OPTIONAL_PARAM_KEYS: Record<string, string[]> = {
+	'video:extractHardsubSrt': ['language'],
+	'audio:transcribe': ['language', 'outputFormat'],
+	'audio:separateStems': ['stems'],
+	'pdf:extractTables': ['borderless'],
+	'pdf:compress': ['level'],
+	'image:pixelate': ['pixelSize', 'paletteSize'],
 };
 
 export class VietCodex implements INodeType {
@@ -195,17 +204,26 @@ export class VietCodex implements INodeType {
 				description: 'Public URL of the video file to extract hardsub subtitles from',
 			},
 			{
-				displayName: 'Language',
-				name: 'language',
-				type: 'string',
-				default: 'auto',
+				displayName: 'Additional Options',
+				name: 'additionalOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: {
 					show: {
 						resource: ['video'],
 						operation: ['extractHardsubSrt'],
 					},
 				},
-				description: 'Source subtitle/speech language code (e.g. auto, zh, vi, en)',
+				options: [
+					{
+						displayName: 'Language',
+						name: 'language',
+						type: 'string',
+						default: 'auto',
+						description: 'Source subtitle/speech language code (e.g. auto, zh, vi, en)',
+					},
+				],
 			},
 
 			// Audio fields
@@ -225,22 +243,11 @@ export class VietCodex implements INodeType {
 				description: 'Public URL of the audio file',
 			},
 			{
-				displayName: 'Language',
-				name: 'language',
-				type: 'string',
-				default: 'auto',
-				displayOptions: {
-					show: {
-						resource: ['audio'],
-						operation: ['transcribe'],
-					},
-				},
-				description: 'Audio language code (e.g. auto, vi, en, zh, ja)',
-			},
-			{
-				displayName: 'Output Format',
-				name: 'outputFormat',
-				type: 'options',
+				displayName: 'Additional Options',
+				name: 'additionalOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: {
 					show: {
 						resource: ['audio'],
@@ -248,18 +255,34 @@ export class VietCodex implements INodeType {
 					},
 				},
 				options: [
-					{ name: 'SRT', value: 'srt' },
-					{ name: 'VTT', value: 'vtt' },
-					{ name: 'Plain Text', value: 'text' },
-					{ name: 'JSON', value: 'json' },
+					{
+						displayName: 'Language',
+						name: 'language',
+						type: 'string',
+						default: 'auto',
+						description: 'Audio language code (e.g. auto, vi, en, zh, ja)',
+					},
+					{
+						displayName: 'Output Format',
+						name: 'outputFormat',
+						type: 'options',
+						options: [
+							{ name: 'JSON', value: 'json' },
+							{ name: 'Plain Text', value: 'text' },
+							{ name: 'SRT', value: 'srt' },
+							{ name: 'VTT', value: 'vtt' },
+						],
+						default: 'srt',
+						description: 'Preferred subtitle/transcript output format',
+					},
 				],
-				default: 'srt',
-				description: 'Preferred subtitle/transcript output format',
 			},
 			{
-				displayName: 'Stems Mode',
-				name: 'stems',
-				type: 'options',
+				displayName: 'Additional Options',
+				name: 'additionalOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: {
 					show: {
 						resource: ['audio'],
@@ -267,11 +290,18 @@ export class VietCodex implements INodeType {
 					},
 				},
 				options: [
-					{ name: '2 Stems (Vocals + Instrumental)', value: '2stems' },
-					{ name: '4 Stems (Vocals, Drums, Bass, Other)', value: '4stems' },
+					{
+						displayName: 'Stems Mode',
+						name: 'stems',
+						type: 'options',
+						options: [
+							{ name: '2 Stems (Vocals + Instrumental)', value: '2stems' },
+							{ name: '4 Stems (Vocals, Drums, Bass, Other)', value: '4stems' },
+						],
+						default: '2stems',
+						description: 'Number of Demucs audio stems to separate',
+					},
 				],
-				default: '2stems',
-				description: 'Number of Demucs audio stems to separate',
 			},
 
 			// PDF fields
@@ -291,22 +321,33 @@ export class VietCodex implements INodeType {
 				description: 'Public URL of the PDF file',
 			},
 			{
-				displayName: 'Borderless Tables',
-				name: 'borderless',
-				type: 'boolean',
-				default: false,
+				displayName: 'Additional Options',
+				name: 'additionalOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: {
 					show: {
 						resource: ['pdf'],
 						operation: ['extractTables'],
 					},
 				},
-				description: 'Whether to detect borderless tables using layout OCR',
+				options: [
+					{
+						displayName: 'Borderless Tables',
+						name: 'borderless',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to detect borderless tables using layout OCR',
+					},
+				],
 			},
 			{
-				displayName: 'Compression Level',
-				name: 'level',
-				type: 'options',
+				displayName: 'Additional Options',
+				name: 'additionalOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: {
 					show: {
 						resource: ['pdf'],
@@ -314,12 +355,19 @@ export class VietCodex implements INodeType {
 					},
 				},
 				options: [
-					{ name: 'Recommended', value: 'recommended' },
-					{ name: 'Low (High Quality)', value: 'low' },
-					{ name: 'Extreme (Smallest Size)', value: 'extreme' },
+					{
+						displayName: 'Compression Level',
+						name: 'level',
+						type: 'options',
+						options: [
+							{ name: 'Extreme (Smallest Size)', value: 'extreme' },
+							{ name: 'Low (High Quality)', value: 'low' },
+							{ name: 'Recommended', value: 'recommended' },
+						],
+						default: 'recommended',
+						description: 'PDF compression preset',
+					},
 				],
-				default: 'recommended',
-				description: 'PDF compression preset',
 			},
 
 			// Image fields
@@ -369,38 +417,41 @@ export class VietCodex implements INodeType {
 				description: 'Public URL of the source image to pixelate',
 			},
 			{
-				displayName: 'Pixel Size',
-				name: 'pixelSize',
-				type: 'number',
-				default: 0,
-				typeOptions: {
-					minValue: 0,
-					maxValue: 128,
-				},
+				displayName: 'Additional Options',
+				name: 'additionalOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: {
 					show: {
 						resource: ['image'],
 						operation: ['pixelate'],
 					},
 				},
-				description: 'Pixel block size in pixels (0 uses server default)',
-			},
-			{
-				displayName: 'Palette Size',
-				name: 'paletteSize',
-				type: 'number',
-				default: 0,
-				typeOptions: {
-					minValue: 0,
-					maxValue: 256,
-				},
-				displayOptions: {
-					show: {
-						resource: ['image'],
-						operation: ['pixelate'],
+				options: [
+					{
+						displayName: 'Palette Size',
+						name: 'paletteSize',
+						type: 'number',
+						default: 0,
+						typeOptions: {
+							minValue: 0,
+							maxValue: 256,
+						},
+						description: 'Number of colors in the quantized palette (0 uses server default)',
 					},
-				},
-				description: 'Number of colors in the quantized palette (0 uses server default)',
+					{
+						displayName: 'Pixel Size',
+						name: 'pixelSize',
+						type: 'number',
+						default: 0,
+						typeOptions: {
+							minValue: 0,
+							maxValue: 128,
+						},
+						description: 'Pixel block size in pixels (0 uses server default)',
+					},
+				],
 			},
 		],
 	};
@@ -418,11 +469,20 @@ export class VietCodex implements INodeType {
 			try {
 				const resource = this.getNodeParameter('resource', itemIndex) as string;
 				const operation = this.getNodeParameter('operation', itemIndex) as string;
-				const paramKeys = OPERATION_PARAM_KEYS[`${resource}:${operation}`] ?? [];
+				const opKey = `${resource}:${operation}`;
+				const requiredKeys = REQUIRED_PARAM_KEYS[opKey] ?? [];
+				const optionalKeys = OPTIONAL_PARAM_KEYS[opKey] ?? [];
+				const additionalOptions = (this.getNodeParameter('additionalOptions', itemIndex, {}) ??
+					{}) as IDataObject;
 
 				const params: IDataObject = {};
-				for (const key of paramKeys) {
+				for (const key of requiredKeys) {
 					params[key] = this.getNodeParameter(key, itemIndex) as IDataObject[string];
+				}
+				for (const key of optionalKeys) {
+					if (key in additionalOptions && additionalOptions[key] !== undefined) {
+						params[key] = additionalOptions[key];
+					}
 				}
 
 				const spec = buildToolRequest(resource, operation, params);

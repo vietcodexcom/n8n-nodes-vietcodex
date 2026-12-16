@@ -335,14 +335,14 @@ test('VietCodex node throws NodeOperationError when continueOnFail is false', as
 	const failingContext = {
 		getInputData: () => [{ json: {} }],
 		getCredentials: async () => ({ apiKey: 'vc_live_test', baseUrl: 'https://api.vietcodex.com' }),
-		getNodeParameter: (name: string) => {
+		getNodeParameter: (name: string, _index?: number, fallback?: unknown) => {
 			const table: Record<string, unknown> = {
 				resource: 'audio',
 				operation: 'separateStems',
 				audioUrl: 'https://example.com/song.mp3',
-				stems: '2stems',
+				additionalOptions: { stems: '2stems' },
 			};
-			return table[name];
+			return name in table ? table[name] : fallback;
 		},
 		continueOnFail: () => false,
 		getNode: () => ({ name: 'VietCodex', type: 'n8n-nodes-vietcodex.vietCodex', typeVersion: 1 }),
@@ -370,6 +370,15 @@ test('VietCodex node executes with n8n httpRequestWithAuthentication and handles
 	const resourceValues = (resourceProp.options as Array<{ value: string }>).map((o) => o.value);
 	assert.deepEqual(resourceValues.sort(), ['audio', 'image', 'pdf', 'video']);
 
+	// Enforce n8n non-required-fields-in-collection rule: every top-level field other than
+	// resource/operation/collection must be marked required: true.
+	for (const prop of node.description.properties) {
+		if (prop.name === 'resource' || prop.name === 'operation' || prop.type === 'collection') {
+			continue;
+		}
+		assert.equal(prop.required, true, `Top-level field "${prop.name}" must be required: true or inside Additional Options`);
+	}
+
 	const fakeContext = {
 		getInputData: () => [{ json: {} }, { json: {} }],
 		getCredentials: async () => ({ apiKey: 'vc_live_test', baseUrl: 'https://api.vietcodex.com' }),
@@ -380,7 +389,7 @@ test('VietCodex node executes with n8n httpRequestWithAuthentication and handles
 				urlContent: 'https://vietcodex.com',
 				prompt: 'watercolor lotus',
 				videoUrl: 'https://example.com/bad.mp4',
-				language: 'auto',
+				additionalOptions: index === 0 ? {} : { language: 'zh' },
 			};
 			return name in table ? table[name] : fallback;
 		},

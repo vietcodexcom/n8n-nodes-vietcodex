@@ -1,16 +1,52 @@
 {
-  "name": "Douyin Hardsub Video to Google Sheets",
+  "name": "Extract Douyin Hardsub SRT and Log Results to Google Sheets (Vietcodex)",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Extract Burned-In Video Subtitles (Hardsub OCR to SRT)\n\nAutomatically extract hardcoded/burned-in Chinese, Vietnamese, or English subtitles from Douyin, TikTok, or short-form MP4 URLs using **Vietcodex GPU OCR**, then log the timestamped `.srt` transcript and credit usage into Google Sheets.\n\n### Prerequisites\n1. Install the **`n8n-nodes-vietcodex`** community node.\n2. Claim **200 free starter credits** and a `vc_live_...` API key at [api.vietcodex.com/console](https://api.vietcodex.com/console).\n3. Configure your **VietCodex API** credential and **Google Sheets** OAuth2 credential.\n4. Replace `REPLACE_WITH_GOOGLE_SHEET_ID` in the Google Sheets node with your spreadsheet ID.",
+        "height": 340,
+        "width": 380,
+        "color": 4
+      },
+      "id": "sticky-overview-1",
+      "name": "Sticky Note - Setup & Prerequisites",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -100]
+    },
+    {
+      "parameters": {
+        "content": "### Step 1 & 2: Input Validation + GPU Hardsub OCR\n- **Set Video URL** defines the public HTTPS MP4 URL and source language (`zh`, `vi`, `en`, or `auto`).\n- **Validate HTTPS URL** ensures only valid `https://` links proceed so you never waste credits on broken URLs.\n- **VietCodex Extract Hardsub SRT** runs PaddleOCR + ASR on GPU and returns timestamped `.srt` text, segment count, and a downloadable subtitle artifact.",
+        "height": 240,
+        "width": 440,
+        "color": 5
+      },
+      "id": "sticky-ocr-2",
+      "name": "Sticky Note - OCR Pipeline",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [580, -60]
+    },
+    {
+      "parameters": {
+        "content": "### Step 3: Format & Save to Google Sheets\n- **Format Subtitle Row** extracts clean columns (`job_id`, `language`, `num_segments`, `srt`, `subtitles_url`, `credits_charged`).\n- **Append SRT to Google Sheets** logs every processed video into `Sheet1` for translation, content repurposing, or archiving.",
+        "height": 220,
+        "width": 400,
+        "color": 6
+      },
+      "id": "sticky-sheets-3",
+      "name": "Sticky Note - Sheets Export",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1060, -40]
+    },
     {
       "parameters": {},
       "id": "manual-trigger-1",
       "name": "When clicking Execute workflow",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        240,
-        300
-      ]
+      "position": [200, 320]
     },
     {
       "parameters": {
@@ -19,7 +55,13 @@
             {
               "id": "video-url-assign",
               "name": "video_url",
-              "value": "https://cdn.example.com/douyin-clip.mp4",
+              "value": "https://raw.githubusercontent.com/vietcodexcom/vietcodex-apify-actors/main/video-hardsub-srt-ocr/examples/sample-hardsub.mp4",
+              "type": "string"
+            },
+            {
+              "id": "video-lang-assign",
+              "name": "language",
+              "value": "auto",
               "type": "string"
             }
           ]
@@ -30,32 +72,107 @@
       "name": "Set Video URL",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        460,
-        300
-      ]
+      "position": [420, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-https-video",
+              "leftValue": "={{ $json.video_url }}",
+              "rightValue": "https://",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-https-video-3",
+      "name": "Validate HTTPS URL",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [640, 320]
     },
     {
       "parameters": {
         "resource": "video",
         "operation": "extractHardsubSrt",
         "videoUrl": "={{ $json.video_url }}",
-        "language": "zh"
+        "additionalOptions": {
+          "language": "={{ $json.language || 'auto' }}"
+        }
       },
-      "id": "vietcodex-hardsub-3",
+      "id": "vietcodex-hardsub-4",
       "name": "VietCodex Extract Hardsub SRT",
       "type": "n8n-nodes-vietcodex.vietCodex",
       "typeVersion": 1,
-      "position": [
-        700,
-        300
-      ],
+      "position": [880, 260],
       "credentials": {
         "vietCodexApi": {
           "id": "vietcodex-api-cred",
           "name": "VietCodex API"
         }
       }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "row-job-id",
+              "name": "job_id",
+              "value": "={{ $json.job_id }}",
+              "type": "string"
+            },
+            {
+              "id": "row-language",
+              "name": "language",
+              "value": "={{ $json.result.language }}",
+              "type": "string"
+            },
+            {
+              "id": "row-segments",
+              "name": "num_segments",
+              "value": "={{ $json.result.num_segments }}",
+              "type": "number"
+            },
+            {
+              "id": "row-srt",
+              "name": "srt",
+              "value": "={{ $json.result.srt }}",
+              "type": "string"
+            },
+            {
+              "id": "row-srt-url",
+              "name": "subtitles_url",
+              "value": "={{ $json.result.artifact_urls['subtitles.srt'] || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "row-credits",
+              "name": "credits_charged",
+              "value": "={{ $json.charged_credits }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-format-row-5",
+      "name": "Format Subtitle Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1120, 260]
     },
     {
       "parameters": {
@@ -71,25 +188,16 @@
           "value": "Sheet1"
         },
         "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "job_id": "={{ $json.job_id }}",
-            "language": "={{ $json.result.language }}",
-            "num_segments": "={{ $json.result.num_segments }}",
-            "srt": "={{ $json.result.srt }}",
-            "credits_charged": "={{ $json.charged_credits }}"
-          }
+          "mappingMode": "autoMapInputData",
+          "value": {}
         },
         "options": {}
       },
-      "id": "google-sheets-4",
+      "id": "google-sheets-6",
       "name": "Append SRT to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [
-        960,
-        300
-      ]
+      "position": [1360, 260]
     }
   ],
   "connections": {
@@ -108,14 +216,37 @@
       "main": [
         [
           {
-            "node": "VietCodex Extract Hardsub SRT",
+            "node": "Validate HTTPS URL",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
+    "Validate HTTPS URL": {
+      "main": [
+        [
+          {
+            "node": "VietCodex Extract Hardsub SRT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
     "VietCodex Extract Hardsub SRT": {
+      "main": [
+        [
+          {
+            "node": "Format Subtitle Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Subtitle Row": {
       "main": [
         [
           {
